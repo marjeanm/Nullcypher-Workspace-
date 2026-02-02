@@ -11,5 +11,9 @@ router = Router(
     architect_agent=ArchitectAgent(),
 )
 
-ctx = RequestContext(user_text="remember that I like bold but not too much", metadata={})
+ctx = RequestContext(
+    user_text="My key is ANTHROPIC_API_KEY=abc123",
+    metadata={}
+)
+
 print(router.handle(ctx))

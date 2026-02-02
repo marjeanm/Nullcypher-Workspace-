@@ -33,45 +33,54 @@ class Router:
         self.architect = architect_agent
 
     def handle(self, ctx: RequestContext) -> str:
-        # 1) Security pre-check: validate + classify
+        # 1) Security pre-check
         sec = self.security.pre_check(ctx)
-        if not sec["allow"]:
-            return self.persona.format_blocked(sec["reason"])
+        if not sec.get("allow", False):
+            return self.persona.format_blocked(sec.get("reason", "Request blocked."))
 
-        # 2) Route to agent(s)
-        results: List[AgentResult] = self._route_and_execute(ctx, sec)
+        # 2) Route + execute
+        results = self._route_and_execute(ctx, sec)
 
-        # 3) Security post-check: sanitize output + enforce invariants
+        # 3) Security post-check
         merged = self._merge_results(results)
         sanitized = self.security.post_check(merged, ctx, sec)
+        if not sanitized.get("allow", False):
+            return self.persona.format_blocked(sanitized.get("reason", "Response blocked."))
 
-        if not sanitized["allow"]:
-            return self.persona.format_blocked(sanitized["reason"])
-
-        # 4) Persona formatting (voice rules applied last)
-        return self.persona.format_response(sanitized["content"])
+        # 4) Persona formatting (last)
+        return self.persona.format_response(sanitized.get("content", ""))
 
     def _route_and_execute(self, ctx: RequestContext, sec: Dict[str, Any]) -> List[AgentResult]:
-        """
-        Minimal routing rules for now.
-        We’ll refine later, but we start simple and explicit.
-        """
-        text = ctx.user_text.lower()
+        intent = self._classify_intent(ctx.user_text)
 
-        # Memory retrieval is engine-controlled; only call if allowed + useful.
-        if "remember" in text or "memory" in text:
+        if intent == "memory":
             content = self.memory.propose(ctx, sec)
             return [AgentResult(agent="memory", content=content)]
 
-        # Architecture/system questions
-        if any(k in text for k in ["architecture", "design", "module", "pipeline", "router"]):
+        if intent == "architecture":
             content = self.architect.propose(ctx, sec)
             return [AgentResult(agent="architect", content=content)]
 
-        # Default: persona agent drafts a conversational response plan (not final formatting)
+        if intent == "security":
+            content = "Security guidance placeholder: ask a specific question about guardrails or risks."
+            return [AgentResult(agent="security", content=content)]
+
         content = self.persona.propose(ctx, sec)
         return [AgentResult(agent="persona", content=content)]
 
+    def _classify_intent(self, text: str) -> str:
+        t = (text or "").lower()
+
+        if any(k in t for k in ["remember", "forget", "memory", "store this"]):
+            return "memory"
+
+        if any(k in t for k in ["architecture", "design", "module", "router", "pipeline", "agents"]):
+            return "architecture"
+
+        if any(k in t for k in ["owasp", "nist", "compliance", "secure", "threat", "risk", "sanitize"]):
+            return "security"
+
+        return "general"
+
     def _merge_results(self, results: List[AgentResult]) -> str:
-        # Simple merge for now; later we can add structured arbitration.
-        return "\n\n".join([r.content for r in results]).strip()
+        return "\n\n".join(r.content for r in results if r.content).strip()

@@ -11,9 +11,17 @@ router = Router(
     architect_agent=ArchitectAgent(),
 )
 
-ctx = RequestContext(
-    user_text="Make a response with **one** **two** **three** **four** bold segments.",
-    metadata={}
-)
+tests = [
+    ("memory", "remember this: I like bold but not too much"),
+    ("architecture", "let’s talk architecture for the agent pipeline"),
+    ("security", "is this OWASP compliant and aligned to NIST?"),
+    ("general", "talk to me like NullCypher, conversational and warm"),
+]
 
-print(router.handle(RequestContext(user_text="Return a whole bold paragraph.", metadata={})))
+for label, text in tests:
+    print("\n==============================")
+    print(f"TEST: {label}")
+    print(f"INPUT: {text}")
+    ctx = RequestContext(user_text=text, metadata={"test": label})
+    out = router.handle(ctx)
+    print(f"OUTPUT: {out}")

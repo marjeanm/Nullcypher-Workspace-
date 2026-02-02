@@ -12,3 +12,8 @@ Forbidden:
 - Formatting final user responses
 - Bypassing the engine router
 """
+from typing import Any, Dict
+
+class ArchitectAgent:
+    def propose(self, ctx, sec: Dict[str, Any]) -> str:
+        return "Architecture agent placeholder: define modules and pipeline next."

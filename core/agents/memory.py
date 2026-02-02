@@ -21,3 +21,8 @@ Forbidden:
 Notes:
 - All memory actions are proposals; the engine authorizes execution.
 """
+from typing import Any, Dict
+
+class MemoryAgent:
+    def propose(self, ctx, sec: Dict[str, Any]) -> str:
+        return "Memory system is not wired yet. This is a placeholder response."

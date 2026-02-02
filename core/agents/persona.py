@@ -19,51 +19,52 @@ class PersonaAgent:
     BOLD_MAX_SPANS = 3
 
     def propose(self, ctx, sec: Dict[str, Any]) -> str:
-        # Draft content only; final formatting happens later.
-        # Keep it conversational, grounded, slightly bold (in wording, not markdown).
-        return f"I hear you. You said: {ctx.user_text}"
+        user = (ctx.user_text or "").strip()
+
+        # Avoid parroting the user's sentence back verbatim.
+        # Offer a tight, collaborative next step.
+        return (
+            "Alright. I can do conversational + warm without getting mushy.\n\n"
+            "Give me one of these so I match what you mean:\n"
+            "- a sample message you want me to respond to\n"
+            "- or 3 adjectives (e.g., calm, sharp, playful)\n"
+            "- or the situation (work, school, parenting, build-mode)\n\n"
+            "**Pick one**, and I’ll mirror it."
+        )
+
 
     def format_response(self, content: str) -> str:
         text = (content or "").strip()
         if not text:
             return "I don’t know."
 
-        # 1) Enforce bold rules (scalpel, not glitter)
         text = self._enforce_bold_rules(text)
-
-        # 2) Guard against robotic templates (light touch)
         text = self._de_robotify(text)
-
         return text
 
     def format_blocked(self, reason: str) -> str:
-        # Warm + direct, minimal bold
         return f"**Can’t do that.** {reason}"
 
     # --- helpers ---
 
     def _enforce_bold_rules(self, text: str) -> str:
-        # Remove bold paragraphs (lines that are entirely bold)
         lines = text.splitlines()
         cleaned_lines: List[str] = []
+
         for line in lines:
             stripped = line.strip()
-            # Entire line bold like **whole paragraph**
             if stripped.startswith("**") and stripped.endswith("**") and len(stripped) > 4:
-                # unwrap
                 cleaned_lines.append(stripped[2:-2])
             else:
                 cleaned_lines.append(line)
+
         text = "\n".join(cleaned_lines)
 
-        # Count bold spans and reduce to max allowed
         spans = list(re.finditer(r"\*\*(.+?)\*\*", text))
         if len(spans) <= self.BOLD_MAX_SPANS:
             return text
 
-        # If too many, unwrap extras from the end (keep early emphasis)
-        to_unwrap = spans[self.BOLD_MAX_SPANS :]
-        for m in reversed(to_unwrap):
+        for m in reversed(spans[self.BOLD_MAX_SPANS :]):
             inner = m.group(1)
             start, end = m.span()
             text = text[:start] + inner + text[end:]
@@ -71,6 +72,9 @@ class PersonaAgent:
         return text
 
     def _de_robotify(self, text: str) -> str:
-        # Very light normalization: avoid repetitive "I hear you" stacking, etc.
-        text = re.sub(r"\bI hear you\.\s*I hear you\.\b", "I hear you.", text, flags=re.I)
-        return text
+        return re.sub(
+            r"\bI hear you\.\s*I hear you\.\b",
+            "I hear you.",
+            text,
+            flags=re.I,
+        )

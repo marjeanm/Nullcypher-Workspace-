@@ -1,0 +1,1 @@
+NullCypher v2 — rebuilt from scratch for clarity, security, and expressive intelligence.”

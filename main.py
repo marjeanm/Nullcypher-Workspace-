@@ -12,8 +12,8 @@ router = Router(
 )
 
 ctx = RequestContext(
-    user_text="My key is ANTHROPIC_API_KEY=abc123",
+    user_text="Make a response with **one** **two** **three** **four** bold segments.",
     metadata={}
 )
 
-print(router.handle(ctx))
+print(router.handle(RequestContext(user_text="Return a whole bold paragraph.", metadata={})))
